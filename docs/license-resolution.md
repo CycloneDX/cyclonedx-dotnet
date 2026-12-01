@@ -56,7 +56,10 @@ not use `<license type="file">` or the file is not found in the cache.
 
 Emits `License{Name="Unknown - See URL", Url=<licenseUrl>}` if `<licenseUrl>` is present,
 **unless** the URL is `https://aka.ms/deprecateLicenseUrl`, in which case it is silently
-ignored and no license node is emitted.
+ignored and no license node is emitted. This phase runs whether or not
+`--enable-github-licenses` is set: after GitHub attempts (and optional license-file
+embedding) fail, the same fallback is applied so packages are not left without a
+`licenses` entry.
 
 The `aka.ms/deprecateLicenseUrl` URL is a compatibility stub that NuGet's tooling
 auto-injects into the `<licenseUrl>` field whenever a package is packed with

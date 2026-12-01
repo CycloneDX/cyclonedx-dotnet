@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Restore `Unknown - See URL` fallback with `--enable-github-licenses`** (fixes #1134) — when GitHub license resolution fails for a package, the BOM now keeps the same `licenseUrl` fallback used without the flag, instead of omitting licenses entirely. The `aka.ms/deprecateLicenseUrl` stub remains suppressed.
+
 ## [6.3.2] - 2026-11-20
 
 ### Fixed

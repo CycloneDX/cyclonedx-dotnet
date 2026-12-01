@@ -211,7 +211,9 @@ Fields extracted:
    one `LicenseChoice` per leaf identifier.
 2. GitHub license resolution (if `--enable-github-licenses`) against `licenseUrl`,
    then `repositoryUrl/blob/<commit>/licence`, then `repositoryUrl`, then `projectUrl`.
-3. Raw license URL with `Name = "Unknown - See URL"`.
+3. License file embedding (if `--include-license-text`) from `<license type="file">`.
+4. Raw license URL with `Name = "Unknown - See URL"` (also used when GitHub lookup is
+   enabled but every attempt returns null; `aka.ms/deprecateLicenseUrl` is ignored).
 
 ---
 
