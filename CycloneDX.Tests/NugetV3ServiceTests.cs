@@ -492,6 +492,74 @@ namespace CycloneDX.Tests
         }
 
         [Fact]
+        public async Task GetComponent_GitHubLicenseLookup_WhenAllLookupsFail_FallsBackToUnknownSeeUrl()
+        {
+            // With --enable-github-licenses, failed GitHub resolution must still emit the same
+            // "Unknown - See URL" fallback used when GitHub lookup is disabled (#1134).
+            var nuspecFileContents = @"<?xml version=""1.0"" encoding=""utf-8""?>
+                <package xmlns=""http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd"">
+                <metadata>
+                    <id>testpackage</id>
+                    <licenseUrl>http://go.microsoft.com/fwlink/?LinkId=329770</licenseUrl>
+                    <repository url=""https://not-github.example/repo"" />
+                    <projectUrl>https://not-github.example/project</projectUrl>
+                </metadata>
+                </package>";
+            var mockFileSystem = new MockFileSystem(new Dictionary<string, MockFileData>
+            {
+                { XFS.Path(@"c:\nugetcache\testpackage\1.0.0\testpackage.nuspec"), new MockFileData(nuspecFileContents) },
+            });
+
+            var mockGitHubService = new Mock<IGithubService>();
+            mockGitHubService.Setup(x => x.GetLicenseAsync(It.IsAny<string>())).Returns(Task.FromResult<License>(null));
+
+            var nugetService = new NugetV3Service(null,
+                mockFileSystem,
+                new List<string> { XFS.Path(@"c:\nugetcache") },
+                mockGitHubService.Object,
+                new NullLogger(), false);
+
+            var component = await nugetService.GetComponentAsync("testpackage", "1.0.0", Component.ComponentScope.Required).ConfigureAwait(true);
+
+            Assert.Single(component.Licenses);
+            Assert.Equal("Unknown - See URL", component.Licenses.First().License.Name);
+            Assert.Equal("http://go.microsoft.com/fwlink/?LinkId=329770", component.Licenses.First().License.Url);
+            mockGitHubService.Verify(x => x.GetLicenseAsync(It.IsAny<string>()), Times.AtLeastOnce);
+        }
+
+        [Fact]
+        public async Task GetComponent_GitHubLicenseLookup_WhenLicenseUrlOnlyAndLookupFails_FallsBackToUnknownSeeUrl()
+        {
+            var nuspecFileContents = @"<?xml version=""1.0"" encoding=""utf-8""?>
+                <package xmlns=""http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd"">
+                <metadata>
+                    <id>testpackage</id>
+                    <licenseUrl>https://example.com/license</licenseUrl>
+                </metadata>
+                </package>";
+            var mockFileSystem = new MockFileSystem(new Dictionary<string, MockFileData>
+            {
+                { XFS.Path(@"c:\nugetcache\testpackage\1.0.0\testpackage.nuspec"), new MockFileData(nuspecFileContents) },
+            });
+
+            var mockGitHubService = new Mock<IGithubService>();
+            mockGitHubService.Setup(x => x.GetLicenseAsync("https://example.com/license")).Returns(Task.FromResult<License>(null));
+
+            var nugetService = new NugetV3Service(null,
+                mockFileSystem,
+                new List<string> { XFS.Path(@"c:\nugetcache") },
+                mockGitHubService.Object,
+                new NullLogger(), false);
+
+            var component = await nugetService.GetComponentAsync("testpackage", "1.0.0", Component.ComponentScope.Required).ConfigureAwait(true);
+
+            Assert.Single(component.Licenses);
+            Assert.Equal("Unknown - See URL", component.Licenses.First().License.Name);
+            Assert.Equal("https://example.com/license", component.Licenses.First().License.Url);
+            mockGitHubService.Verify(x => x.GetLicenseAsync("https://example.com/license"), Times.Once);
+        }
+
+        [Fact]
         public async Task GetComponent_SingleLicenseExpression_ReturnsComponent()
         {
             var nuspecFileContents = @"<?xml version=""1.0"" encoding=""utf-8""?>

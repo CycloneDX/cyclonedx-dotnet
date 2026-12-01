@@ -356,6 +356,16 @@ namespace CycloneDX.Services
                     license = await TryGetLicenseFileAsync(licenseMetadata, name, version).ConfigureAwait(false);
                 }
 
+                // Mirror the non-GitHub path: if every GitHub attempt (and optional license
+                // file lookup) failed, fall back to the nuspec licenseUrl so packages are
+                // not left with no licenses entry when --enable-github-licenses is on.
+                if (license == null
+                    && !string.IsNullOrEmpty(licenseUrl)
+                    && !licenseUrl.StartsWith("https://aka.ms/deprecateLicenseUrl", StringComparison.OrdinalIgnoreCase))
+                {
+                    license = new License { Name = "Unknown - See URL", Url = licenseUrl.Trim() };
+                }
+
                 if (license != null)
                 {
                     component.Licenses = new List<LicenseChoice> { new LicenseChoice { License = license } };
